@@ -8,43 +8,58 @@
 </head>
 <body>
     <h1>👗 Dress to Impress!</h1>
-    <p class="subtitle">Use the arrows to mix &amp; match your outfit!</p>
+    <p class="subtitle">Pick a category, then tap an item to try it on.</p>
 
-    <div class="builder">
-        <!-- Tops row -->
-        <div class="slot-row" style="top: 195px;">
-            <button class="arrow left" data-category="tops" data-dir="-1">◀</button>
-            <button class="arrow right" data-category="tops" data-dir="1">▶</button>
-        </div>
-        <!-- Bottoms row -->
-        <div class="slot-row" style="top: 340px;">
-            <button class="arrow left" data-category="bottoms" data-dir="-1">◀</button>
-            <button class="arrow right" data-category="bottoms" data-dir="1">▶</button>
-        </div>
-        <!-- Shoes row -->
-        <div class="slot-row" style="top: 480px;">
-            <button class="arrow left" data-category="shoes" data-dir="-1">◀</button>
-            <button class="arrow right" data-category="shoes" data-dir="1">▶</button>
-        </div>
-        <!-- Top + Bottom (Dresses) row -->
-        <div class="slot-row" style="top: 260px;">
-            <button class="arrow left" data-category="topbottom" data-dir="-1">◀</button>
-            <button class="arrow right" data-category="topbottom" data-dir="1">▶</button>
+    <div class="category-bar" role="tablist" aria-label="Clothing categories">
+        <button class="cat-btn active" type="button" data-category="tops" role="tab" aria-selected="true">
+            <span class="cat-icon" aria-hidden="true">👚</span>
+            <span class="cat-text">Tops</span>
+        </button>
+        <button class="cat-btn" type="button" data-category="bottoms" role="tab" aria-selected="false">
+            <span class="cat-icon" aria-hidden="true">👖</span>
+            <span class="cat-text">Bottoms</span>
+        </button>
+        <button class="cat-btn" type="button" data-category="shoes" role="tab" aria-selected="false">
+            <span class="cat-icon" aria-hidden="true">👟</span>
+            <span class="cat-text">Shoes</span>
+        </button>
+        <button class="cat-btn" type="button" data-category="topbottom" role="tab" aria-selected="false">
+            <span class="cat-icon" aria-hidden="true">👗</span>
+            <span class="cat-text">Dresses</span>
+        </button>
+    </div>
+
+    <div class="main-area">
+        <div class="builder">
+            <!-- Mannequin + clothing layers -->
+            <div class="mannequin-container">
+                <img class="mannequin-base" src="resources/images/Adobe Express - file.png" alt="Mannequin">
+
+                <!-- Clothing layers rendered on top -->
+                <img class="clothing-layer" id="layer-tops" alt="">
+                <img class="clothing-layer" id="layer-bottoms" alt="">
+                <img class="clothing-layer" id="layer-shoes" alt="">
+                <img class="clothing-layer" id="layer-topbottom" alt="">
+            </div>
         </div>
 
-        <!-- Mannequin + clothing layers -->
-        <div class="mannequin-container">
-            <img class="mannequin-base" src="resources/images/Adobe Express - file.png" alt="Mannequin">
-
-            <!-- Clothing layers rendered on top -->
-            <img class="clothing-layer" id="layer-tops" alt="">
-            <img class="clothing-layer" id="layer-bottoms" alt="">
-            <img class="clothing-layer" id="layer-shoes" alt="">
-            <img class="clothing-layer" id="layer-topbottom" alt="">
+        <div class="catalog" id="catalog" aria-live="polite">
+            <div class="catalog-title" id="catalog-title">Tops</div>
+            <div class="catalog-grid" id="catalog-grid"></div>
         </div>
     </div>
 
     <div class="item-label" id="item-label"></div>
+
+    <div class="actions">
+        <button class="action-btn primary" id="send-to-stylist" type="button">Send to stylist</button>
+        <button class="action-btn" id="share-outfit" type="button">
+            <svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                <path fill="currentColor" d="M18 16a2.99 2.99 0 0 0-2.41 1.22L8.91 13.7a3.18 3.18 0 0 0 0-3.4l6.68-3.52A2.99 2.99 0 1 0 15 5a3 3 0 0 0 .06.6L8.38 9.12a3 3 0 1 0 0 5.76l6.68 3.52A3 3 0 1 0 18 16Z"/>
+            </svg>
+            <span>Share</span>
+        </button>
+    </div>
 
     <script src="app.js"></script>
 </body>
