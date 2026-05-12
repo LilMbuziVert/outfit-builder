@@ -41,7 +41,43 @@ const CATEGORY_META = {
 let activeCategory = "tops";
 
 const catalogTitle = document.getElementById("catalog-title");
+const catalogSelected = document.getElementById("catalog-selected");
 const catalogGrid = document.getElementById("catalog-grid");
+
+let catalogButtons = [];
+let lastSelectedIndex = 0;
+
+// Preload/decode images to minimize swap delay.
+const imageDecodeCache = new Map();
+
+function decodeImage(url) {
+    if (!url) return Promise.resolve();
+    if (imageDecodeCache.has(url)) return imageDecodeCache.get(url);
+
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+
+    const p = (img.decode ? img.decode() : Promise.resolve())
+        .catch(() => {
+            // Some browsers throw on decode for cross-origin or unsupported formats.
+        });
+
+    imageDecodeCache.set(url, p);
+    return p;
+}
+
+function schedulePreload(urls) {
+    const run = () => {
+        for (const url of urls) decodeImage(url);
+    };
+
+    if (typeof requestIdleCallback === "function") {
+        requestIdleCallback(run, { timeout: 1200 });
+    } else {
+        setTimeout(run, 0);
+    }
+}
 
 function getSelectedItems() {
     return Object.keys(db)
@@ -59,6 +95,7 @@ function getOutfitSummaryText() {
 }
 
 function setStatus(msg) {
+    if (!label) return;
     label.textContent = msg;
 }
 
@@ -72,11 +109,30 @@ function render(category) {
         layer.src = "";
         layer.style.display = "none";
     }
-    label.textContent = item.name === "None" ? "" : `${category}: ${item.name}`;
+}
+
+function updateCatalogSelectedText() {
+    if (!catalogSelected) return;
+    const selected = db[activeCategory]?.[state[activeCategory]];
+    catalogSelected.textContent = selected && selected.name && selected.name !== "None" ? `— ${selected.name}` : "";
+}
+
+function updateCatalogSelection(newIndex) {
+    const prevBtn = catalogButtons[lastSelectedIndex];
+    if (prevBtn) prevBtn.classList.remove("selected");
+
+    const nextBtn = catalogButtons[newIndex];
+    if (nextBtn) nextBtn.classList.add("selected");
+
+    lastSelectedIndex = newIndex;
+    updateCatalogSelectedText();
 }
 
 function selectItem(category, index) {
     state[category] = index;
+
+    // Clear any transient status message once the user changes the outfit.
+    setStatus("");
 
     // Simple mutual-exclusion so dresses don't stack with separate tops/bottoms.
     if (category === "topbottom" && index !== 0) {
@@ -91,7 +147,10 @@ function selectItem(category, index) {
     }
 
     render(category);
-    renderCatalog();
+
+    if (category === activeCategory) {
+        updateCatalogSelection(index);
+    }
 }
 
 function setActiveCategory(category) {
@@ -113,12 +172,20 @@ function renderCatalog() {
         catalogTitle.textContent = CATEGORY_META[activeCategory]?.label ?? activeCategory;
     }
 
+    updateCatalogSelectedText();
+
     catalogGrid.innerHTML = "";
+
+    catalogButtons = [];
+    lastSelectedIndex = state[activeCategory] ?? 0;
+
+    // Preload this category first for snappy swaps.
+    schedulePreload(db[activeCategory].map(x => x.img).filter(Boolean));
 
     db[activeCategory].forEach((item, index) => {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = `catalog-item${index === state[activeCategory] ? " selected" : ""}`;
+        btn.className = `catalog-item${index === lastSelectedIndex ? " selected" : ""}`;
         btn.setAttribute("aria-label", item.name);
 
         if (item.img) {
@@ -136,6 +203,8 @@ function renderCatalog() {
 
         btn.addEventListener("click", () => selectItem(activeCategory, index));
         catalogGrid.appendChild(btn);
+
+        catalogButtons[index] = btn;
     });
 }
 
@@ -151,9 +220,21 @@ document.querySelectorAll(".cat-btn").forEach(btn => {
 
 renderCatalog();
 
+// Preload remaining images in the background.
+schedulePreload(
+    Object.values(db)
+        .flatMap(items => items.map(x => x.img))
+        .filter(Boolean)
+);
+
 // ── Actions ───────────────────────────────────────────────────────────────
 const sendToStylistBtn = document.getElementById("send-to-stylist");
-const shareOutfitBtn = document.getElementById("share-outfit");
+const shareMenu = document.getElementById("share-menu");
+const shareTrigger = document.getElementById("share-trigger");
+const shareFacebook = document.getElementById("share-facebook");
+const shareTwitter = document.getElementById("share-twitter");
+const shareEmail = document.getElementById("share-email");
+const shareCopy = document.getElementById("share-copy");
 
 if (sendToStylistBtn) {
     sendToStylistBtn.addEventListener("click", async () => {
@@ -176,41 +257,108 @@ if (sendToStylistBtn) {
             // Clipboard may be blocked; still try mailto
         }
 
-        setStatus("Opening email draft… (details copied to clipboard)");
         const mailto = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines.join("\n"))}`;
         window.location.href = mailto;
     });
 }
 
-if (shareOutfitBtn) {
-    shareOutfitBtn.addEventListener("click", async () => {
-        const text = getOutfitSummaryText();
-        const shareData = {
-            title: "Outfit Builder design",
-            text,
-            url: location.href
-        };
+function getOutfitSummaryOneLine(maxLen = 120) {
+    const selected = getSelectedItems();
+    if (selected.length === 0) return "Outfit Builder design";
+    const s = selected.map(x => `${x.category}: ${x.name}`).join(", ");
+    return s.length > maxLen ? `${s.slice(0, maxLen - 1)}…` : s;
+}
 
-        try {
-            if (navigator.share) {
-                await navigator.share(shareData);
-                setStatus("Shared!");
-                return;
-            }
-        } catch {
-            // fall through to clipboard
+function updateShareLinks() {
+    const url = location.href;
+    const oneLine = getOutfitSummaryOneLine();
+    const subject = "Outfit Builder design";
+    const body = [
+        "Here is my outfit design:",
+        "",
+        getOutfitSummaryText(),
+        "",
+        url
+    ].join("\n");
+
+    if (shareFacebook) {
+        shareFacebook.href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+    }
+    if (shareTwitter) {
+        shareTwitter.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(oneLine)}&url=${encodeURIComponent(url)}`;
+    }
+    if (shareEmail) {
+        shareEmail.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    }
+}
+
+async function copyShareLink() {
+    const url = location.href;
+    try {
+        if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(url);
+            return;
         }
+    } catch {
+        // fall through
+    }
+
+    const ta = document.createElement("textarea");
+    ta.value = url;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+        document.execCommand("copy");
+    } catch {
+        // Ignore
+    } finally {
+        document.body.removeChild(ta);
+    }
+}
+
+if (shareMenu) {
+    const setOpen = (isOpen) => {
+        shareMenu.classList.toggle("open", isOpen);
+        if (shareTrigger) shareTrigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        if (isOpen) updateShareLinks();
+    };
+
+    if (shareTrigger) {
+        shareTrigger.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setOpen(!shareMenu.classList.contains("open"));
+        });
+    }
+
+    document.addEventListener("click", (e) => {
+        if (!shareMenu.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") setOpen(false);
+    });
+}
+
+if (shareCopy) {
+    shareCopy.addEventListener("click", async () => {
+        const labelEl = shareCopy.querySelector("span");
+        const prevLabel = labelEl ? labelEl.textContent : "";
+
+        await copyShareLink();
 
         try {
-            const clipboardText = `${text}\n\n${location.href}`;
-            if (navigator.clipboard?.writeText) {
-                await navigator.clipboard.writeText(clipboardText);
-                setStatus("Share text copied to clipboard.");
-            } else {
-                setStatus("Sharing not supported in this browser.");
-            }
+            shareCopy.disabled = true;
+            if (labelEl) labelEl.textContent = "Copied";
+            setTimeout(() => {
+                shareCopy.disabled = false;
+                if (labelEl) labelEl.textContent = prevLabel || "Copy link";
+            }, 900);
         } catch {
-            setStatus("Sharing not supported in this browser.");
+            // Ignore
         }
     });
 }
