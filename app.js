@@ -231,6 +231,7 @@ schedulePreload(
 const sendToStylistBtn = document.getElementById("send-to-stylist");
 const shareMenu = document.getElementById("share-menu");
 const shareTrigger = document.getElementById("share-trigger");
+const shareImage = document.getElementById("share-image");
 const shareFacebook = document.getElementById("share-facebook");
 const shareTwitter = document.getElementById("share-twitter");
 const shareEmail = document.getElementById("share-email");
@@ -319,12 +320,108 @@ async function copyShareLink() {
     }
 }
 
+async function captureOutfitPngBlob() {
+    const container = document.querySelector(".mannequin-container");
+    if (!container) return null;
+
+    const containerRect = container.getBoundingClientRect();
+    const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(containerRect.width * dpr);
+    canvas.height = Math.round(containerRect.height * dpr);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.scale(dpr, dpr);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+
+    // White background so the PNG looks good when shared.
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, containerRect.width, containerRect.height);
+
+    const candidates = [
+        container.querySelector(".mannequin-base"),
+        container.querySelector("#layer-bottoms"),
+        container.querySelector("#layer-tops"),
+        container.querySelector("#layer-topbottom"),
+        container.querySelector("#layer-shoes")
+    ].filter(Boolean);
+
+    // Sort by computed z-index to match on-screen stacking.
+    const drawList = candidates
+        .map(el => ({
+            el,
+            z: parseInt(getComputedStyle(el).zIndex || "0", 10) || 0
+        }))
+        .sort((a, b) => a.z - b.z)
+        .map(x => x.el);
+
+    for (const el of drawList) {
+        if (!(el instanceof HTMLImageElement)) continue;
+        if (el.style.display === "none") continue;
+        if (!el.src) continue;
+
+        try {
+            if (el.decode) await el.decode();
+        } catch {
+            // Ignore decode errors, try drawing anyway.
+        }
+
+        const r = el.getBoundingClientRect();
+        const x = r.left - containerRect.left;
+        const y = r.top - containerRect.top;
+        ctx.drawImage(el, x, y, r.width, r.height);
+    }
+
+    return await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+}
+
+function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function shareOutfitImage() {
+    const blob = await captureOutfitPngBlob();
+    if (!blob) return;
+
+    const file = new File([blob], "outfit.png", { type: "image/png" });
+    const shareData = {
+        title: "Outfit Builder design",
+        text: getOutfitSummaryOneLine(),
+        files: [file]
+    };
+
+    try {
+        if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+            await navigator.share(shareData);
+            return;
+        }
+    } catch {
+        // fall back to download
+    }
+
+    downloadBlob(blob, "outfit.png");
+}
+
+let closeShareMenu = () => {};
+
 if (shareMenu) {
     const setOpen = (isOpen) => {
         shareMenu.classList.toggle("open", isOpen);
         if (shareTrigger) shareTrigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
         if (isOpen) updateShareLinks();
     };
+
+    closeShareMenu = () => setOpen(false);
 
     if (shareTrigger) {
         shareTrigger.addEventListener("click", (e) => {
@@ -360,5 +457,14 @@ if (shareCopy) {
         } catch {
             // Ignore
         }
+
+        closeShareMenu();
+    });
+}
+
+if (shareImage) {
+    shareImage.addEventListener("click", async () => {
+        await shareOutfitImage();
+        closeShareMenu();
     });
 }
