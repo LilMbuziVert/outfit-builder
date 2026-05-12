@@ -44,7 +44,39 @@
         </div>
     </div>
 
+    <!-- Colour customisation buttons -->
+    <div class="color-controls">
+        <button class="palette-btn" data-category="tops">👕 Tops Colour</button>
+        <button class="palette-btn" data-category="bottoms">👖 Bottoms Colour</button>
+        <button class="palette-btn" data-category="shoes">👟 Shoes Colour</button>
+        <button class="palette-btn" data-category="topbottom">👗 Outfit Colour</button>
+    </div>
+
     <div class="item-label" id="item-label"></div>
+
+    <!-- Colour Picker Modal -->
+    <div id="color-modal" class="color-modal hidden">
+        <div class="color-modal-card">
+            <h3 class="color-modal-title">🎨 Colour Picker</h3>
+            <div class="wheel-container">
+                <canvas id="color-wheel" width="200" height="200"></canvas>
+                <div id="wheel-cursor" class="wheel-cursor"></div>
+            </div>
+            <div class="slider-group">
+                <label for="brightness-slider">Brightness</label>
+                <input type="range" id="brightness-slider" min="40" max="160" value="100">
+            </div>
+            <div class="color-preview-row">
+                <span>Preview:</span>
+                <div id="color-preview-box" class="color-preview-box"></div>
+            </div>
+            <div class="modal-actions">
+                <button id="btn-apply-color" class="modal-btn apply">Apply</button>
+                <button id="btn-reset-color" class="modal-btn reset">Reset</button>
+                <button id="btn-cancel-color" class="modal-btn cancel">Cancel</button>
+            </div>
+        </div>
+    </div>
 
     <script src="app.js"></script>
 </body>
