@@ -1,0 +1,119 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: #f5efe6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    color: #1a1a1a;
+}
+
+h1 {
+    font-size: 2.2rem;
+    margin-bottom: 4px;
+    color: #c41230;
+}
+
+.subtitle {
+    opacity: 0.85;
+    margin-bottom: 24px;
+    font-size: 1rem;
+    color: #333;
+}
+
+.builder {
+    position: relative;
+    width: 500px;
+    height: 700px;
+    display: flex;
+    justify-content: center;
+}
+
+.mannequin-container {
+    position: relative;
+    width: 350px;
+    height: 700px;
+}
+
+.mannequin-base {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    height: 100%;
+    object-fit: contain;
+}
+
+.clothing-layer {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    object-fit: contain;
+    pointer-events: none;
+}
+
+#layer-tops {
+    top: 14%;
+    height: 38%;
+}
+
+#layer-bottoms {
+    top: 45%;
+    height: 48%;
+}
+
+#layer-shoes {
+    top: 85%;
+    height: 15%;
+}
+
+#layer-topbottom {
+    top: 14%;
+    height: 78%;
+}
+
+.slot-row {
+    position: absolute;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 10;
+}
+
+.arrow {
+    pointer-events: all;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid #c41230;
+    background: #fff;
+    backdrop-filter: blur(4px);
+    color: #c41230;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.arrow:hover {
+    background: #c41230;
+    color: #fff;
+    transform: scale(1.15);
+}
+
+.item-label {
+    margin-top: 16px;
+    font-size: 1.1rem;
+    min-height: 28px;
+    background: #c41230;
+    color: #fff;
+    padding: 6px 20px;
+    border-radius: 20px;
+    transition: opacity 0.3s;
+}

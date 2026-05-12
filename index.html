@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Outfit Builder</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1>👗 Dress to Impress!</h1>
+    <p class="subtitle">Use the arrows to mix &amp; match your outfit!</p>
+
+    <div class="builder">
+        <!-- Tops row -->
+        <div class="slot-row" style="top: 195px;">
+            <button class="arrow left" data-category="tops" data-dir="-1">◀</button>
+            <button class="arrow right" data-category="tops" data-dir="1">▶</button>
+        </div>
+        <!-- Bottoms row -->
+        <div class="slot-row" style="top: 340px;">
+            <button class="arrow left" data-category="bottoms" data-dir="-1">◀</button>
+            <button class="arrow right" data-category="bottoms" data-dir="1">▶</button>
+        </div>
+        <!-- Shoes row -->
+        <div class="slot-row" style="top: 480px;">
+            <button class="arrow left" data-category="shoes" data-dir="-1">◀</button>
+            <button class="arrow right" data-category="shoes" data-dir="1">▶</button>
+        </div>
+        <!-- Top + Bottom (Dresses) row -->
+        <div class="slot-row" style="top: 260px;">
+            <button class="arrow left" data-category="topbottom" data-dir="-1">◀</button>
+            <button class="arrow right" data-category="topbottom" data-dir="1">▶</button>
+        </div>
+
+        <!-- Mannequin + clothing layers -->
+        <div class="mannequin-container">
+            <img class="mannequin-base" src="resources/images/Adobe Express - file.png" alt="Mannequin">
+
+            <!-- Clothing layers rendered on top -->
+            <img class="clothing-layer" id="layer-tops" alt="">
+            <img class="clothing-layer" id="layer-bottoms" alt="">
+            <img class="clothing-layer" id="layer-shoes" alt="">
+            <img class="clothing-layer" id="layer-topbottom" alt="">
+        </div>
+    </div>
+
+    <div class="item-label" id="item-label"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
