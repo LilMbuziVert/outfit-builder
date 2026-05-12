@@ -45,6 +45,7 @@ h1 {
     transform: translateX(-50%);
     height: 100%;
     object-fit: contain;
+    z-index: 1;
 }
 
 .clothing-layer {
@@ -56,23 +57,27 @@ h1 {
 }
 
 #layer-tops {
-    top: 14%;
-    height: 38%;
+    top: 12%;
+    height: 46%;
+    z-index: 3;
 }
 
 #layer-bottoms {
-    top: 45%;
-    height: 48%;
+    top: 30%;
+    height: 65%;
+    z-index: 2;
 }
 
 #layer-shoes {
     top: 85%;
     height: 15%;
+    z-index: 5;
 }
 
 #layer-topbottom {
     top: 14%;
     height: 78%;
+    z-index: 4;
 }
 
 .slot-row {

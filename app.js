@@ -5,7 +5,12 @@ const db = {
     tops: [
         { name: "None", img: "" },
         { name: "Romy Structured Blazer", img: "resources/images/tops/GHOST-RomyStructuredBlazerWithHardware-Herringbone1.png" },
-        { name: "White Blazer", img: "resources/images/tops/whiteBlazer.png``" }
+        { name: "White Blazer", img: "resources/images/tops/whiteBlazer.png``" },
+        { name: "Romy Structured Blazer (Navy)", img: "resources/images/tops/GHOST-RomyStructuredBlazerWithHardware-Herringbone1_navy.png" },
+        { name: "Romy Structured Blazer (Olive)", img: "resources/images/tops/GHOST-RomyStructuredBlazerWithHardware-Herringbone1_olive.png" },
+        { name: "Romy Structured Blazer (Burgundy)", img: "resources/images/tops/GHOST-RomyStructuredBlazerWithHardware-Herringbone1_burgundy.png" },
+        { name: "Romy Structured Blazer (Charcoal)", img: "resources/images/tops/GHOST-RomyStructuredBlazerWithHardware-Herringbone1_charcoal.png" },
+        { name: "Romy Structured Blazer (Cream)", img: "resources/images/tops/GHOST-RomyStructuredBlazerWithHardware-Herringbone1_cream.png" }
     ],
     bottoms: [
         { name: "None", img: "" },
