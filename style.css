@@ -263,38 +263,6 @@ h1 {
     z-index: 4;
 }
 
-.slot-row {
-    position: absolute;
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
-    pointer-events: none;
-    z-index: 10;
-}
-
-.arrow {
-    pointer-events: all;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    border: 2px solid #c41230;
-    background: #fff;
-    backdrop-filter: blur(4px);
-    color: #c41230;
-    font-size: 1.1rem;
-    cursor: pointer;
-    transition: all 0.2s;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.arrow:hover {
-    background: #c41230;
-    color: #fff;
-    transform: scale(1.15);
-}
-
 .actions {
     margin-top: var(--space-2);
     display: flex;
@@ -451,4 +419,188 @@ h1 {
     .catalog-title {
         margin-top: 0;
     }
+}
+
+/* ── Colour controls ──────────────────────────────────────────────────────── */
+.color-controls {
+    width: 100%;
+    max-width: var(--max-width);
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 0 0 var(--space-3);
+}
+
+.palette-btn {
+    padding: 10px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: var(--shadow-xs);
+}
+
+.palette-btn:hover {
+    border-color: rgba(196, 18, 48, 0.45);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+}
+
+.palette-btn.active-color {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+}
+
+/* ── Colour Picker Modal ──────────────────────────────────────────────────── */
+.hidden { display: none !important; }
+
+.color-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+
+.color-modal-card {
+    background: var(--surface);
+    border-radius: var(--radius-md);
+    padding: 24px 28px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    min-width: 260px;
+}
+
+.color-modal-title {
+    font-size: 1.15rem;
+    color: var(--accent);
+    margin: 0;
+}
+
+/* Wheel canvas + cursor overlay */
+.wheel-container {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    overflow: visible;
+}
+
+#color-wheel {
+    border-radius: 50%;
+    cursor: crosshair;
+    display: block;
+    box-shadow: var(--shadow-xs);
+}
+
+.wheel-cursor {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2.5px solid #fff;
+    box-shadow: 0 0 0 1.5px #333, 0 2px 6px rgba(0,0,0,0.4);
+    pointer-events: none;
+    transform: translate(0, 0);
+    top: 0;
+    left: 0;
+    transition: background 0.1s;
+}
+
+/* Brightness slider */
+.slider-group {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.slider-group label {
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.slider-group input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+/* Colour preview */
+.color-preview-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.color-preview-box {
+    flex: 1;
+    height: 30px;
+    border-radius: 8px;
+    border: 1.5px solid #ddd;
+    background: #eee;
+    transition: background 0.15s;
+}
+
+/* Modal action buttons */
+.modal-actions {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+}
+
+.modal-btn {
+    flex: 1;
+    padding: 8px 0;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.18s;
+    font-weight: 500;
+}
+
+.modal-btn.apply {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+}
+
+.modal-btn.apply:hover {
+    filter: brightness(0.92);
+}
+
+.modal-btn.reset {
+    background: var(--surface);
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.modal-btn.reset:hover {
+    background: rgba(196, 18, 48, 0.08);
+}
+
+.modal-btn.cancel {
+    background: var(--surface);
+    color: var(--muted);
+    border-color: var(--border);
+}
+
+.modal-btn.cancel:hover {
+    background: rgba(26, 26, 26, 0.05);
 }

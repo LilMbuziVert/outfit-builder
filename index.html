@@ -43,6 +43,13 @@
         </button>
     </div>
 
+    <div class="color-controls" aria-label="Colour customisation">
+        <button class="palette-btn" data-category="tops" type="button">Tops colour</button>
+        <button class="palette-btn" data-category="bottoms" type="button">Bottoms colour</button>
+        <button class="palette-btn" data-category="shoes" type="button">Shoes colour</button>
+        <button class="palette-btn" data-category="topbottom" type="button">Outfit colour</button>
+    </div>
+
     <div class="main-area">
         <div class="builder">
             <!-- Mannequin + clothing layers -->
@@ -107,6 +114,30 @@
                     </svg>
                     <span>Copy link</span>
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Colour Picker Modal -->
+    <div id="color-modal" class="color-modal hidden">
+        <div class="color-modal-card">
+            <h3 class="color-modal-title">Colour picker</h3>
+            <div class="wheel-container">
+                <canvas id="color-wheel" width="200" height="200"></canvas>
+                <div id="wheel-cursor" class="wheel-cursor"></div>
+            </div>
+            <div class="slider-group">
+                <label for="brightness-slider">Brightness</label>
+                <input type="range" id="brightness-slider" min="40" max="160" value="100">
+            </div>
+            <div class="color-preview-row">
+                <span>Preview:</span>
+                <div id="color-preview-box" class="color-preview-box"></div>
+            </div>
+            <div class="modal-actions">
+                <button id="btn-apply-color" class="modal-btn apply">Apply</button>
+                <button id="btn-reset-color" class="modal-btn reset">Reset</button>
+                <button id="btn-cancel-color" class="modal-btn cancel">Cancel</button>
             </div>
         </div>
     </div>

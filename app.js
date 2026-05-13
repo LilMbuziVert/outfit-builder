@@ -5,11 +5,8 @@ const db = {
     tops: [
         { name: "None", img: "" },
         { name: "Romy Structured Blazer", img: "resources/images/tops/GHOST-RomyStructuredBlazerWithHardware-Herringbone1.png" },
-        { name: "Romy Structured Blazer (Navy)", img: "resources/images/tops/GHOST-RomyStructuredBlazerWithHardware-Herringbone1_navy.png" },
-        { name: "Romy Structured Blazer (Olive)", img: "resources/images/tops/GHOST-RomyStructuredBlazerWithHardware-Herringbone1_olive.png" },
-        { name: "Romy Structured Blazer (Burgundy)", img: "resources/images/tops/GHOST-RomyStructuredBlazerWithHardware-Herringbone1_burgundy.png" },
-        { name: "Romy Structured Blazer (Charcoal)", img: "resources/images/tops/GHOST-RomyStructuredBlazerWithHardware-Herringbone1_charcoal.png" },
-        { name: "Romy Structured Blazer (Cream)", img: "resources/images/tops/GHOST-RomyStructuredBlazerWithHardware-Herringbone1_cream.png" }
+        { name: "White Blazer", img: "resources/images/tops/whiteBlazer_aligned.png" },
+        { name: "Romy Structured Blazer (Charcoal)", img: "resources/images/tops/GHOST-RomyStructuredBlazerWithHardware-Herringbone1_charcoal_aligned.png" }
     ],
     bottoms: [
         { name: "None", img: "" },
@@ -29,7 +26,158 @@ for (const cat of Object.keys(db)) {
     state[cat] = 0;
 }
 
-const label = document.getElementById("item-label");
+
+// ── Colour Picker ─────────────────────────────────────────────────────────
+// Per-category colour state: { hue, sat, bri } or null (no tint)
+const colorState = {};
+for (const cat of Object.keys(db)) colorState[cat] = null;
+
+let activeColorCategory = null;
+let pickedHue = 0;
+let pickedSat = 1;
+let pickedBri = 100;
+
+const colorModal = document.getElementById("color-modal");
+const colorWheelCanvas = document.getElementById("color-wheel");
+const wheelCursor = document.getElementById("wheel-cursor");
+const brightnessSlider = document.getElementById("brightness-slider");
+const colorPreviewBox = document.getElementById("color-preview-box");
+const btnApplyColor = document.getElementById("btn-apply-color");
+const btnResetColor = document.getElementById("btn-reset-color");
+const btnCancelColor = document.getElementById("btn-cancel-color");
+
+function hslToRgb(h, s, l) {
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+    const m = l - c / 2;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; b = 0; }
+    else if (h < 120) { r = x; g = c; b = 0; }
+    else if (h < 180) { r = 0; g = c; b = x; }
+    else if (h < 240) { r = 0; g = x; b = c; }
+    else if (h < 300) { r = x; g = 0; b = c; }
+    else { r = c; g = 0; b = x; }
+    return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+}
+
+function drawColorWheel() {
+    if (!colorWheelCanvas) return;
+    const ctx = colorWheelCanvas.getContext("2d");
+    if (!ctx) return;
+    const size = colorWheelCanvas.width;
+    const cx = size / 2;
+    const cy = size / 2;
+    const radius = size / 2 - 1;
+    const imageData = ctx.createImageData(size, size);
+    const data = imageData.data;
+
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+            const dx = x - cx;
+            const dy = y - cy;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist <= radius) {
+                const hue = ((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360;
+                const sat = dist / radius;
+                const [r, g, b] = hslToRgb(hue, sat, 0.5);
+                const i = (y * size + x) * 4;
+                data[i] = r;
+                data[i + 1] = g;
+                data[i + 2] = b;
+                data[i + 3] = 255;
+            }
+        }
+    }
+    ctx.putImageData(imageData, 0, 0);
+}
+
+function updateWheelCursor() {
+    if (!colorWheelCanvas || !wheelCursor) return;
+    const size = colorWheelCanvas.width;
+    const cx = size / 2;
+    const cy = size / 2;
+    const radius = size / 2 - 1;
+    const rad = pickedHue * Math.PI / 180;
+    const x = cx + pickedSat * radius * Math.cos(rad);
+    const y = cy + pickedSat * radius * Math.sin(rad);
+    wheelCursor.style.left = `${x - 7}px`;
+    wheelCursor.style.top = `${y - 7}px`;
+    wheelCursor.style.background = `hsl(${pickedHue}, ${pickedSat * 100}%, 50%)`;
+}
+
+function buildFilterString(hue, sat, bri) {
+    const briMul = (bri / 100).toFixed(2);
+    const hueShift = Math.round(((hue - 36) + 360) % 360);
+    const satPct = Math.round(sat * 500);
+    return `brightness(${briMul}) sepia(1) saturate(${satPct}%) hue-rotate(${hueShift}deg)`;
+}
+
+function updateColorPreview() {
+    if (!colorPreviewBox) return;
+    const l = Math.max(15, Math.min(80, pickedBri * 0.48));
+    colorPreviewBox.style.background = `hsl(${pickedHue}, ${pickedSat * 100}%, ${l}%)`;
+}
+
+function pickFromWheel(clientX, clientY) {
+    if (!colorWheelCanvas) return;
+    const rect = colorWheelCanvas.getBoundingClientRect();
+    const scale = colorWheelCanvas.width / rect.width;
+    const cx = colorWheelCanvas.width / 2;
+    const cy = colorWheelCanvas.height / 2;
+    const radius = cx - 1;
+    const x = (clientX - rect.left) * scale;
+    const y = (clientY - rect.top) * scale;
+    const dx = x - cx;
+    const dy = y - cy;
+    pickedHue = ((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360;
+    pickedSat = Math.min(1, Math.sqrt(dx * dx + dy * dy) / radius);
+    updateWheelCursor();
+    updateColorPreview();
+}
+
+function applyColorFilter(category) {
+    const layer = document.getElementById(`layer-${category}`);
+    if (!layer) return;
+    const cs = colorState[category];
+    if (cs) {
+        layer.style.filter = buildFilterString(cs.hue, cs.sat, cs.bri);
+    } else {
+        layer.style.filter = "";
+    }
+}
+
+function setPaletteActive(category, isActive) {
+    document.querySelectorAll(`.palette-btn[data-category="${category}"]`).forEach(btn => {
+        btn.classList.toggle("active-color", isActive);
+    });
+}
+
+function openColorPicker(category) {
+    if (!colorModal) return;
+    activeColorCategory = category;
+
+    const titleEl = document.querySelector(".color-modal-title");
+    if (titleEl) {
+        const label = CATEGORY_META[category]?.label ?? category;
+        titleEl.textContent = `${label} colour`;
+    }
+
+    const cs = colorState[category];
+    if (cs) {
+        pickedHue = cs.hue;
+        pickedSat = cs.sat;
+        pickedBri = cs.bri;
+    } else {
+        pickedHue = 0;
+        pickedSat = 1;
+        pickedBri = 100;
+    }
+
+    if (brightnessSlider) brightnessSlider.value = String(pickedBri);
+    updateWheelCursor();
+    updateColorPreview();
+    colorModal.classList.remove("hidden");
+}
 
 const CATEGORY_META = {
     tops: { label: "Tops" },
@@ -94,11 +242,6 @@ function getOutfitSummaryText() {
     return selected.map(x => `${x.category}: ${x.name}`).join("\n");
 }
 
-function setStatus(msg) {
-    if (!label) return;
-    label.textContent = msg;
-}
-
 function render(category) {
     const layer = document.getElementById(`layer-${category}`);
     const item = db[category][state[category]];
@@ -109,6 +252,8 @@ function render(category) {
         layer.src = "";
         layer.style.display = "none";
     }
+
+    applyColorFilter(category);
 }
 
 function updateCatalogSelectedText() {
@@ -130,9 +275,6 @@ function updateCatalogSelection(newIndex) {
 
 function selectItem(category, index) {
     state[category] = index;
-
-    // Clear any transient status message once the user changes the outfit.
-    setStatus("");
 
     // Simple mutual-exclusion so dresses don't stack with separate tops/bottoms.
     if (category === "topbottom" && index !== 0) {
@@ -163,7 +305,20 @@ function setActiveCategory(category) {
         btn.setAttribute("aria-selected", isActive ? "true" : "false");
     });
 
+    updateColorControls();
     renderCatalog();
+}
+
+function updateColorControls() {
+    const buttons = document.querySelectorAll(".palette-btn");
+    if (!buttons.length) return;
+
+    buttons.forEach(btn => {
+        const show = btn.dataset.category === activeCategory;
+        btn.style.display = show ? "" : "none";
+        btn.setAttribute("aria-hidden", show ? "false" : "true");
+        btn.tabIndex = show ? 0 : -1;
+    });
 }
 
 function renderCatalog() {
@@ -226,6 +381,86 @@ schedulePreload(
         .flatMap(items => items.map(x => x.img))
         .filter(Boolean)
 );
+
+// ── Colour picker wiring ──────────────────────────────────────────────────
+if (colorWheelCanvas) {
+    let wheelDragging = false;
+
+    colorWheelCanvas.addEventListener("mousedown", (e) => {
+        wheelDragging = true;
+        pickFromWheel(e.clientX, e.clientY);
+    });
+
+    window.addEventListener("mousemove", (e) => {
+        if (wheelDragging) pickFromWheel(e.clientX, e.clientY);
+    });
+
+    window.addEventListener("mouseup", () => {
+        wheelDragging = false;
+    });
+
+    colorWheelCanvas.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        pickFromWheel(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
+
+    colorWheelCanvas.addEventListener("touchmove", (e) => {
+        e.preventDefault();
+        pickFromWheel(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
+}
+
+if (brightnessSlider) {
+    brightnessSlider.addEventListener("input", () => {
+        pickedBri = parseInt(brightnessSlider.value, 10);
+        updateColorPreview();
+    });
+}
+
+if (btnApplyColor) {
+    btnApplyColor.addEventListener("click", () => {
+        if (!activeColorCategory) return;
+        colorState[activeColorCategory] = { hue: pickedHue, sat: pickedSat, bri: pickedBri };
+        applyColorFilter(activeColorCategory);
+        setPaletteActive(activeColorCategory, true);
+        if (colorModal) colorModal.classList.add("hidden");
+    });
+}
+
+if (btnResetColor) {
+    btnResetColor.addEventListener("click", () => {
+        if (!activeColorCategory) return;
+        colorState[activeColorCategory] = null;
+        applyColorFilter(activeColorCategory);
+        setPaletteActive(activeColorCategory, false);
+        if (colorModal) colorModal.classList.add("hidden");
+    });
+}
+
+if (btnCancelColor) {
+    btnCancelColor.addEventListener("click", () => {
+        if (colorModal) colorModal.classList.add("hidden");
+    });
+}
+
+if (colorModal) {
+    colorModal.addEventListener("click", (e) => {
+        if (e.target === colorModal) colorModal.classList.add("hidden");
+    });
+}
+
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && colorModal && !colorModal.classList.contains("hidden")) {
+        colorModal.classList.add("hidden");
+    }
+});
+
+document.querySelectorAll(".palette-btn").forEach(btn => {
+    btn.addEventListener("click", () => openColorPicker(btn.dataset.category));
+});
+
+drawColorWheel();
+updateColorControls();
 
 // ── Actions ───────────────────────────────────────────────────────────────
 const sendToStylistBtn = document.getElementById("send-to-stylist");
@@ -337,7 +572,6 @@ async function captureOutfitPngBlob() {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
-    // White background so the PNG looks good when shared.
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, containerRect.width, containerRect.height);
 
@@ -349,7 +583,6 @@ async function captureOutfitPngBlob() {
         container.querySelector("#layer-shoes")
     ].filter(Boolean);
 
-    // Sort by computed z-index to match on-screen stacking.
     const drawList = candidates
         .map(el => ({
             el,
@@ -366,7 +599,7 @@ async function captureOutfitPngBlob() {
         try {
             if (el.decode) await el.decode();
         } catch {
-            // Ignore decode errors, try drawing anyway.
+            // Ignore
         }
 
         const r = el.getBoundingClientRect();
